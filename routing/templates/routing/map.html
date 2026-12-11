@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fuel route map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    html, body { height: 100%; margin: 0; font-family: system-ui, sans-serif; }
+    #bar { padding: 10px 14px; background: #14213d; color: #fff; font-size: 14px; }
+    #map { height: calc(100% - 42px); }
+  </style>
+</head>
+<body>
+  <div id="bar">Loading route...</div>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map("map").setView([39.5, -98.35], 4);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18, attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    fetch("{{ api_url|escapejs }}")
+      .then(r => r.json().then(data => ({ ok: r.ok, data })))
+      .then(({ ok, data }) => {
+        const bar = document.getElementById("bar");
+        if (!ok) { bar.textContent = data.error || "Request failed"; return; }
+
+        const line = L.geoJSON(data.route_geojson, { style: { color: "#1d4ed8", weight: 4 } }).addTo(map);
+        map.fitBounds(line.getBounds(), { padding: [30, 30] });
+
+        L.marker([data.start.lat, data.start.lon]).addTo(map).bindPopup("Start: " + data.start.label);
+        L.marker([data.finish.lat, data.finish.lon]).addTo(map).bindPopup("Finish: " + data.finish.label);
+
+        data.fuel_stops.forEach(s => {
+          L.circleMarker([s.lat, s.lon], { radius: 9, color: "#b91c1c", fillColor: "#ef4444", fillOpacity: 0.9 })
+            .addTo(map)
+            .bindPopup(
+              "<b>Stop " + s.stop + ": " + s.name + "</b><br>" + s.city + ", " + s.state +
+              "<br>Mile " + s.mile_marker +
+              "<br>$" + s.price_per_gallon.toFixed(3) + " per gallon" +
+              "<br>Buy " + s.gallons_bought + " gal = $" + s.cost.toFixed(2)
+            );
+        });
+
+        bar.textContent =
+          data.start.label + " to " + data.finish.label + "  |  " +
+          data.distance_miles + " miles  |  " + data.fuel_stops.length + " fuel stops  |  " +
+          "Total fuel cost: $" + data.total_fuel_cost.toFixed(2);
+      })
+      .catch(err => { document.getElementById("bar").textContent = "Error: " + err; });
+  </script>
+</body>
+</html>
