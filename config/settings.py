@@ -67,8 +67,9 @@ FUEL_ROUTE = {
     # Vehicle from the assignment.
     "MAX_RANGE_MILES": 500.0,
     "MILES_PER_GALLON": 10.0,
-    # Only stations this close to the route are used (miles).
-    "MAX_OFF_ROUTE_MILES": 5.0,
+    # Stations within this distance of the route are candidates. A wider search finds
+    # cheaper stations just off the highway; the KD-tree lookup stays fast either way.
+    "MAX_OFF_ROUTE_MILES": 10.0,
     # Cache time for a fetched route (seconds).
     "ROUTE_CACHE_SECONDS": 60 * 60 * 24,
     # Where the geocoded stations file is written and read.

@@ -59,7 +59,7 @@ Errors come back as JSON: `400` bad place, `422` no valid plan (gap bigger than 
    geometry. The result is cached, so the same route never costs a second call.
 3. **Stations near the route** (`services/stations.py`). The fuel file has no coordinates,
    so `build_stations` gives each station the center of its city (from the ZIP table), once.
-   At request time a KD-tree over the route points finds every station within 5 miles of the
+   At request time a KD-tree over the route points finds every station within 10 miles of the
    route in one step, and gives it a mile marker along the route.
 4. **Cheapest plan** (`services/planner.py`). A greedy method, which is exactly optimal for
    this problem: at a station, if a cheaper station is in reach, buy only enough fuel to
@@ -77,7 +77,8 @@ country route (30,000 route points, 8,000 stations).
 - Stations are placed at the **center of their city**, because the price file has no
   coordinates. Position error is a few miles. `build_stations` also accepts a file that
   already has `lat` and `lon` columns, and then uses them.
-- Only stations within 5 miles of the route are used (`MAX_OFF_ROUTE_MILES` in settings).
+- Only stations within 10 miles of the route are used (`MAX_OFF_ROUTE_MILES` in settings).
+  Widen or narrow this in `FUEL_ROUTE` to trade realism against the cheapest price found.
   The detour is not added to the cost.
 - Contiguous USA only.
 
