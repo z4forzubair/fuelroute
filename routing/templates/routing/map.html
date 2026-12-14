@@ -17,9 +17,45 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const map = L.map("map").setView([39.5, -98.35], 4);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 18, attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(map);
+
+    // Tile providers, tried in order. OpenStreetMap's volunteer servers block many
+    // networks (datacenters, VPNs), so Esri is used first and OSM is the fallback.
+    const TILE_PROVIDERS = [
+      {
+        url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        attribution: "Tiles &copy; Esri and contributors"
+      },
+      {
+        url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        attribution: "&copy; OpenStreetMap contributors"
+      }
+    ];
+
+    // Show the first provider that delivers a tile. If it fails, move to the next one.
+    function addTiles(index) {
+      if (index >= TILE_PROVIDERS.length) {
+        document.getElementById("bar").textContent =
+          "Route loaded, but no map tile provider could be reached.";
+        return;
+      }
+      const provider = TILE_PROVIDERS[index];
+      const layer = L.tileLayer(provider.url, { maxZoom: 18, attribution: provider.attribution });
+      layer.on("tileerror", () => {
+        map.removeLayer(layer);
+        addTiles(index + 1);
+      });
+      layer.on("tileload", () => { provider.loaded = true; });
+      layer.addTo(map);
+
+      // If nothing loaded after a few seconds, treat this provider as blocked too.
+      setTimeout(() => {
+        if (!provider.loaded && map.hasLayer(layer)) {
+          map.removeLayer(layer);
+          addTiles(index + 1);
+        }
+      }, 6000);
+    }
+    addTiles(0);
 
     fetch("{{ api_url|escapejs }}")
       .then(r => r.json().then(data => ({ ok: r.ok, data })))
